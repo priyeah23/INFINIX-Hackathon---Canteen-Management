@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qrave — Skip the Queue, Chase The Crave</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            qrave: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- QRCode Generator Library via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+  <style>
+    @keyframes urgentPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+        border-color: rgb(239, 68, 68);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+        border-color: rgb(220, 38, 38);
+      }
+    }
+    .timer-urgent-pulse {
+      animation: urgentPulse 1.5s infinite;
+    }
+
+    @keyframes tvGlow {
+      0%, 100% { text-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+      50% { text-shadow: 0 0 34px rgba(16, 185, 129, 0.75); }
+    }
+    .tv-ready-glow {
+      animation: tvGlow 2.4s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .drawer-backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased overflow-x-hidden min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 min-h-[64px]">
+        <!-- Brand -->
+        <button onclick="switchView('student')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white font-black text-xl shadow-md shadow-orange-500/20 group-hover:scale-105 transition">
+            Q
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Qrave</span>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-orange-100 text-orange-700">Live Sync</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-none hidden sm:block">Skip the Queue, Chase The Crave</p>
+          </div>
+        </button>
+
+        <!-- 3 Navigation Views -->
+        <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full" aria-label="Primary Views">
+          <button data-nav="student" onclick="switchView('student')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+            Student Portal
+          </button>
+          <button data-nav="staff" onclick="switchView('staff')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+            Staff / Admin
+          </button>
+          <button data-nav="tv" onclick="switchView('tv')" class="nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+            Counter TV
+          </button>
+        </nav>
+
+        <!-- Right Controls: Auth, Cart & Reset Demo -->
+        <div class="flex items-center gap-2">
+          <div id="authHeaderControls" class="flex items-center gap-1.5"></div>
+          <button id="headerCartBtn" onclick="toggleCartDrawer(true)" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-orange-500/25 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span>Cart</span>
+            <span id="cartBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-white text-orange-600 text-xs font-extrabold">0</span>
+          </button>
+          <button onclick="resetDemoData()" title="Reset all demo data to initial state" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition">
+            Reset Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-3 sm:px-0"></div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 w-full">
+
+    <!-- STUDENT AUTH GATE (Shown when Student Portal is selected without a student session) -->
+    <section id="studentAuthGate" class="hidden max-w-xl mx-auto px-4 py-12">
+      <div class="rounded-3xl bg-[#FAF8F5] border border-stone-200 p-6 sm:p-8 shadow-lg space-y-6" style="font-family:'Plus Jakarta Sans',Inter,sans-serif;">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#FF5A1F]/15 text-[#FF5A1F]">Student Portal Gate</span>
+            <h1 class="mt-2 text-2xl font-extrabold text-[#1C1917]">Sign in to enter Qrave</h1>
+            <p class="text-xs sm:text-sm text-stone-600 mt-1">Register or log in with your student roll number to browse menus, join Queue 1–4, and track orders.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-[#84CC16]/20 text-stone-900 text-xs font-extrabold">Demo: 23CS104 / pass</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-stone-200/80 p-1 rounded-2xl text-xs font-extrabold">
+          <button id="gateTabLogin" onclick="setGateTab('login')" class="py-2.5 rounded-xl bg-white text-[#FF5A1F] shadow-sm transition">Student Login</button>
+          <button id="gateTabRegister" onclick="setGateTab('register')" class="py-2.5 rounded-xl text-stone-700 hover:text-stone-900 transition">Student Register</button>
+        </div>
+
+        <form id="gateFormLogin" onsubmit="handleGateStudentLogin(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-[#1C1917] mb-1">Campus Email or Roll No.</label>
+            <input id="gateLoginId" type="text" required placeholder="e.g. 23CS104 or aarav@univ.edu" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1C1917] mb-1">Password</label>
+            <input id="gateLoginPass" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#FF5A1F] hover:bg-orange-600 text-white text-sm font-extrabold shadow-md shadow-orange-500/25 transition">Continue to Student Portal</button>
+        </form>
+
+        <form id="gateFormRegister" onsubmit="handleGateStudentRegister(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-[#1C1917] mb-1">Full Name</label>
+            <input id="gateRegName" type="text" required placeholder="e.g. Ananya Sharma" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#1C1917] mb-1">Roll / ID No.</label>
+              <input id="gateRegRoll" type="text" required placeholder="e.g. 24CS210" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#1C1917] mb-1">Campus Email</label>
+              <input id="gateRegEmail" type="email" required placeholder="ananya@univ.edu" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1C1917] mb-1">Create Password</label>
+            <input id="gateRegPass" type="password" minlength="4" required placeholder="At least 4 characters" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-extrabold transition">Register & Enter Portal</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 1: STUDENT PORTAL -->
+    <section id="view-student" class="view-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+      <!-- Dual-Lane Status Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm">FC</span>
+            <div>
+              <p class="text-sm font-bold text-amber-950">Main Canteen — Food Counter</p>
+              <p class="text-xs text-amber-800">Cooked meals, dosas, rice, noodles & combos</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-200/80 text-amber-900">Lane A</span>
+        </div>
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">EP</span>
+            <div>
+              <p class="text-sm font-bold text-emerald-950">Express Pickup Counter</p>
+              <p class="text-xs text-emerald-800">Fast grab-and-go snacks, tea, coffee & juice</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-200/80 text-emerald-900">Lane B</span>
+        </div>
+      </div>
+
+      <!-- Today's Special Recommendations Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-orange-950 text-white p-6 sm:p-8 shadow-lg">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="max-w-xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-xs font-bold uppercase tracking-wider">
+              Today's Special Picks
+            </span>
+            <h1 class="mt-3 text-2xl sm:text-4xl font-black tracking-tight">
+              Skip the Queue, <span class="text-orange-400">Chase The Crave</span>
+            </h1>
+            <p class="mt-2 text-sm sm:text-base text-slate-300">
+              Pre-order from dual canteen lanes, track live prep timers, and collect contactlessly with your QR token.
+            </p>
+          </div>
+          <div id="todaysSpecialCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:w-[440px]"></div>
+        </div>
+      </div>
+
+      <!-- Active Order Tracker + QR Collection Card -->
+      <div id="activeOrderSection" class="space-y-4"></div>
+
+      <!-- Smart Queue Guidance & Live Tracking System -->
+      <section id="smartQueueSection" class="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-xl font-black text-slate-900">Smart Queue Guidance & Live Tracking</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">Queues 1–4</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">Compare live counts & prep speed, spot the best queue to join, and track your token position.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="simToggleBtn" onclick="toggleQueueSimulation()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+              Live Simulation: OFF
+            </button>
+            <button onclick="rebalanceDemoQueues()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-orange-500 text-white text-xs font-bold transition">
+              Refresh Recommendation
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div id="bestQueueBanner" class="lg:col-span-2 rounded-2xl bg-gradient-to-r from-emerald-50 to-orange-50 border-2 border-emerald-400 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+          <div id="expressPickupSummaryCard" class="rounded-2xl bg-slate-900 text-white p-4 flex items-center justify-between border border-emerald-500/40"></div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-stretch">
+          <div id="queueCardsGrid" class="xl:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between">
+            <div class="mb-2">
+              <h3 class="text-sm font-extrabold text-slate-900">Comparative Queue Load</h3>
+              <p class="text-[11px] text-slate-500">People waiting in Queues 1–4</p>
+            </div>
+            <div class="h-56 w-full">
+              <canvas id="queueCompareChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Smart Combos Section -->
+      <section aria-labelledby="combos-heading" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="combos-heading" class="text-xl font-extrabold text-slate-900">Today's Smart Combos</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Curated value pairings with automatic dual-lane counter routing</p>
+          </div>
+          <span class="text-xs font-semibold text-orange-600 bg-orange-50 px-3 py-1 rounded-full border border-orange-200">Save up to 20%</span>
+        </div>
+        <div id="combosGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Budget-Based Recommendations -->
+      <section class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Budget-Based Recommendations</span>
+              <span id="budgetValueBadge" class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-sm font-black">₹50</span>
+            </h2>
+            <p class="text-xs text-slate-500">Slide or type your budget to discover matching dishes & combos</p>
+          </div>
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <input id="budgetSlider" type="range" min="15" max="120" step="5" value="50" oninput="syncBudget(this.value)" class="w-full sm:w-44 accent-orange-500 cursor-pointer" />
+            <div class="relative w-24">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₹</span>
+              <input id="budgetInput" type="number" min="10" max="500" step="5" value="50" oninput="syncBudget(this.value)" class="w-full pl-6 pr-2 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+          </div>
+        </div>
+        <div id="budgetRecommendationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- Search & Quick Filters -->
+      <section class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div id="filterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button data-filter="ALL" onclick="setStudentFilter('ALL')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">All</button>
+            <button data-filter="VEG" onclick="setStudentFilter('VEG')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">Vegetarian</button>
+            <button data-filter="FOOD_COUNTER" onclick="setStudentFilter('FOOD_COUNTER')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">Main Food Counter</button>
+            <button data-filter="EXPRESS" onclick="setStudentFilter('EXPRESS')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">Express Pickup</button>
+            <button data-filter="COMBO" onclick="setStudentFilter('COMBO')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">Smart Combos</button>
+          </div>
+          <div class="relative w-full md:w-72">
+            <input id="menuSearchInput" type="text" placeholder="Search dosa, coffee, combo..." oninput="renderStudentPortal()" class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Order History Section -->
+      <section class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">Order History</h2>
+          <span class="text-xs text-slate-500">One-tap reorder</span>
+        </div>
+        <div id="orderHistoryList" class="divide-y divide-slate-100"></div>
+      </section>
+    </section>
+
+    <!-- VIEW 2: STAFF / ADMIN DASHBOARD -->
+    <section id="view-staff" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div>
+          <h1 class="text-2xl font-black text-slate-900">Staff & Admin Operations</h1>
+          <p class="text-sm text-slate-500">Live dual-lane Kanban queue, urgency timers, QR hand-off & stock control</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <button data-staff-lane="ALL" onclick="setStaffLaneFilter('ALL')" class="staff-lane-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">All Lanes</button>
+            <button data-staff-lane="FOOD_COUNTER" onclick="setStaffLaneFilter('FOOD_COUNTER')" class="staff-lane-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Food Counter</button>
+            <button data-staff-lane="EXPRESS" onclick="setStaffLaneFilter('EXPRESS')" class="staff-lane-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Express Pickup</button>
+          </div>
+          <button onclick="openVerifyQrModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
+            Scan QR / Verify Token
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600 px-1">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> 0–4 min (On Track)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500"></span> 5–8 min (Attention)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 animate-pulse"></span> 9+ min (Urgent / Delayed)</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="rounded-2xl bg-slate-100/90 border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Pending</h2>
+            <span id="countPending" class="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-extrabold border border-slate-200">0</span>
+          </div>
+          <div id="colPending" class="space-y-3 min-h-[180px]"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-100/90 border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Preparing</h2>
+            <span id="countPreparing" class="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-extrabold border border-slate-200">0</span>
+          </div>
+          <div id="colPreparing" class="space-y-3 min-h-[180px]"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-100/90 border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ready for Pickup</h2>
+            <span id="countReady" class="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-extrabold border border-slate-200">0</span>
+          </div>
+          <div id="colReady" class="space-y-3 min-h-[180px]"></div>
+        </div>
+      </div>
+
+      <section class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Most-Moving Food Items Today</h2>
+            <p class="text-xs text-slate-500">Live sales counts updating automatically when students place orders</p>
+          </div>
+          <span id="totalRevenueBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">Revenue: ₹0</span>
+        </div>
+        <div class="h-72 w-full">
+          <canvas id="salesChartCanvas"></canvas>
+        </div>
+      </section>
+
+      <section class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Menu & Stock Management</h2>
+          <p class="text-xs text-slate-500">Toggle In Stock / Sold Out, Today's Special, or edit prices (₹) inline — syncs instantly</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">Item</th>
+                <th class="py-2.5 px-3">Lane</th>
+                <th class="py-2.5 px-3">Price (₹)</th>
+                <th class="py-2.5 px-3">Today's Special</th>
+                <th class="py-2.5 px-3">Availability</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- VIEW 3: COUNTER DISPLAY (TV SCREEN) -->
+    <section id="view-tv" class="view-section hidden min-h-[calc(100vh-64px)] bg-slate-950 text-white p-4 sm:p-8 flex flex-col">
+      <div class="max-w-7xl mx-auto w-full flex-1 flex flex-col gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <div>
+              <h1 class="text-2xl sm:text-4xl font-black tracking-tight">QRAVE COUNTER DISPLAY</h1>
+              <p class="text-xs sm:text-sm text-slate-400">Dual-Lane Live Queue Monitor • Auto-syncing across canteen</p>
+            </div>
+          </div>
+          <div id="tvClock" class="text-xl sm:text-2xl font-mono font-bold text-orange-400"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
+          <div class="rounded-3xl bg-slate-900 border-2 border-amber-500/40 p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-xl sm:text-2xl font-black uppercase tracking-wider text-amber-400">Now Preparing</h2>
+              <span id="tvPrepCount" class="px-3.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-sm font-extrabold">0</span>
+            </div>
+            <div id="tvPreparingList" class="grid grid-cols-2 sm:grid-cols-3 gap-4 content-start flex-1"></div>
+          </div>
+
+          <div class="rounded-3xl bg-slate-900 border-2 border-emerald-500/60 p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-xl sm:text-2xl font-black uppercase tracking-wider text-emerald-400 tv-ready-glow">Ready for Pickup</h2>
+              <span id="tvReadyCount" class="px-3.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-sm font-extrabold">0</span>
+            </div>
+            <div id="tvReadyList" class="grid grid-cols-2 sm:grid-cols-3 gap-4 content-start flex-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SLIDE-OVER CART DRAWER -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleCartDrawer(false)" class="drawer-backdrop absolute inset-0"></div>
+    <aside class="relative ml-auto h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Your Qrave Cart</h2>
+          <p class="text-xs text-slate-500">Dual-lane routing applied automatically</p>
+        </div>
+        <button onclick="toggleCartDrawer(false)" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+      <div class="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
+        <div id="cartRoutingPreview" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl p-3"></div>
+        <div class="flex items-center justify-between text-base font-extrabold text-slate-900">
+          <span>Total Payable</span>
+          <span id="cartTotalAmount" class="text-orange-600 text-xl">₹0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="checkoutOrder('Campus Wallet')" class="py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">Campus Wallet</button>
+          <button onclick="checkoutOrder('Mock UPI')" class="py-3 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-500/25 transition">Mock UPI Pay</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- FULL-SIZE QR MODAL -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeQrModal()" class="drawer-backdrop absolute inset-0"></div>
+    <div class="relative bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600 bg-orange-50 px-2.5 py-1 rounded-full">Contactless Pickup Pass</span>
+        <button onclick="closeQrModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <h3 id="qrModalToken" class="text-3xl font-black text-slate-900">T-101</h3>
+      <div id="qrModalCanvasWrap" class="flex items-center justify-center p-4 bg-white border-2 border-slate-900 rounded-2xl mx-auto w-60 h-60"></div>
+      <p id="qrModalMeta" class="text-xs text-slate-600 font-medium"></p>
+      <button onclick="closeQrModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Done</button>
+    </div>
+  </div>
+
+  <!-- STAFF SCAN QR / VERIFY TOKEN MODAL -->
+  <div id="verifyQrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeVerifyQrModal()" class="drawer-backdrop absolute inset-0"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Verify Token / Simulate QR Scan</h3>
+        <button onclick="closeVerifyQrModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Enter or pick a token (e.g. <code class="font-bold text-slate-800">T-101</code>) to verify order status and confirm contactless hand-off.</p>
+      <div class="flex gap-2">
+        <input id="verifyTokenInput" type="text" placeholder="Enter token e.g. T-101" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        <button onclick="verifyTokenLookup()" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold">Verify</button>
+      </div>
+      <div id="verifyQuickTokens" class="flex flex-wrap gap-1.5"></div>
+      <div id="verifyResultBox" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Awaiting token lookup...</div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeAuthModal()" class="drawer-backdrop absolute inset-0"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700">Qrave Access</span>
+          <h3 id="authModalTitle" class="text-xl font-black text-slate-900 mt-1">Student Login</h3>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+        <button id="tabStudentLogin" onclick="setAuthMode('student-login')" class="py-2 rounded-lg transition">Student Login</button>
+        <button id="tabStudentRegister" onclick="setAuthMode('student-register')" class="py-2 rounded-lg transition">Register</button>
+        <button id="tabStaffLogin" onclick="setAuthMode('staff-login')" class="py-2 rounded-lg transition">Staff Login</button>
+      </div>
+      <form id="formStudentLogin" onsubmit="handleStudentLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Campus Email or Roll No.</label>
+          <input id="stuLoginId" type="text" required placeholder="e.g. 23CS104 or aarav@univ.edu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="stuLoginPass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-extrabold transition">Login as Student</button>
+      </form>
+      <form id="formStudentRegister" onsubmit="handleStudentRegister(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+          <input id="stuRegName" type="text" required placeholder="e.g. Ananya Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Roll / ID No.</label>
+            <input id="stuRegRoll" type="text" required placeholder="e.g. 24CS210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Campus Email</label>
+            <input id="stuRegEmail" type="email" required placeholder="ananya@univ.edu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="stuRegPass" type="password" minlength="4" required placeholder="At least 4 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold transition">Create Student Account</button>
+      </form>
+      <form id="formStaffLogin" onsubmit="handleStaffLogin(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Staff ID</label>
+          <input id="staffIdInput" type="text" required placeholder="e.g. STAFF-01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Passcode</label>
+          <input id="staffPassInput" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Assigned Counter Lane</label>
+          <select id="staffLaneSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="ALL">All Lanes</option>
+            <option value="FOOD_COUNTER">Main Food Counter</option>
+            <option value="EXPRESS">Express Pickup</option>
+          </select>
+        </div>
+        <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">Demo staff: <code class="font-bold">STAFF-01</code> / <code class="font-bold">qrave123</code></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-extrabold transition">Login to Staff Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BITEBOT AI FLOATING BUTTON & DRAWER -->
+  <button id="bitebotFab" onclick="toggleBiteBotDrawer(true)" aria-label="Open BiteBot AI" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#FF5A1F] hover:bg-orange-600 text-white font-extrabold text-sm shadow-xl shadow-orange-500/30 active:scale-95 transition" style="font-family:'Plus Jakarta Sans',Inter,sans-serif;">
+    <span class="w-2.5 h-2.5 rounded-full bg-[#84CC16] animate-ping"></span>
+    <span>BiteBot AI</span>
+  </button>
+
+  <div id="bitebotDrawer" class="fixed inset-0 z-50 hidden" style="font-family:'Plus Jakarta Sans',Inter,sans-serif;">
+    <div onclick="toggleBiteBotDrawer(false)" class="drawer-backdrop absolute inset-0"></div>
+    <aside class="relative ml-auto h-full w-full max-w-md bg-[#FAF8F5] text-[#1C1917] shadow-2xl flex flex-col border-l border-stone-200">
+      <div class="p-4 sm:p-5 bg-[#1C1917] text-white flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-lg tracking-tight">BiteBot AI</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#84CC16] text-[#1C1917]">Read-Only</span>
+          </div>
+          <p class="text-[11px] text-stone-300">Live menu & queue picks • Instant Add to Cart</p>
+        </div>
+        <button onclick="toggleBiteBotDrawer(false)" class="p-2 rounded-xl hover:bg-white/10 text-stone-200 font-bold">✕</button>
+      </div>
+
+      <!-- 4 Quick Chips -->
+      <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-stone-200 bg-white">
+        <button onclick="sendBiteBotPrompt('Under ₹100 veg combo')" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#FAF8F5] hover:bg-[#FF5A1F]/15 text-[#1C1917] border border-stone-300 transition">Under ₹100 veg combo</button>
+        <button onclick="sendBiteBotPrompt('Quickest express pickup')" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#FAF8F5] hover:bg-[#FF5A1F]/15 text-[#1C1917] border border-stone-300 transition">Quickest express pickup</button>
+        <button onclick="sendBiteBotPrompt('High-protein non-veg')" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#FAF8F5] hover:bg-[#FF5A1F]/15 text-[#1C1917] border border-stone-300 transition">High-protein non-veg</button>
+        <button onclick="sendBiteBotPrompt('Best snack + drink')" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#FAF8F5] hover:bg-[#FF5A1F]/15 text-[#1C1917] border border-stone-300 transition">Best snack + drink</button>
+      </div>
+
+      <!-- Messages -->
+      <div id="bitebotMessages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <!-- Input -->
+      <form onsubmit="handleBiteBotSubmit(event)" class="p-3.5 border-t border-stone-200 bg-white flex gap-2">
+        <input id="bitebotInput" type="text" placeholder="Ask for budget combos, express tea, puffs..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#FAF8F5] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5A1F]" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#FF5A1F] hover:bg-orange-600 text-white text-sm font-extrabold transition">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'qrave_state_v1';
+    const CHANNEL_NAME = 'qrave_realtime_sync';
+    const broadcast = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    const LANES = {
+      FOOD_COUNTER: { id: 'FOOD_COUNTER', label: 'Food Counter', short: 'FC', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200' },
+      EXPRESS: { id: 'EXPRESS', label: 'Express Pickup', short: 'EP', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+    };
+
+    const FOOD_IMAGES = {
+      m1: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=800&q=80',
+      m2: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80',
+      m3: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80',
+      m4: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
+      m5: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80',
+      m6: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+      m7: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=800&q=80',
+      m8: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=800&q=80',
+      m9: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+      m10: 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=80',
+      m11: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=800&q=80',
+      c1: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80',
+      c2: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+      c3: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80'
+    };
+
+    function getDishFallbackSvg(label = 'Qrave') {
+      const safe = String(label).replace(/[<>&"]/g, '').slice(0, 18);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="400" height="240" fill="url(#g)"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter,sans-serif" font-size="24" font-weight="800">${safe}</text></svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function renderDishImage(item, extraClass = 'w-full h-36 object-cover rounded-xl') {
+      const src = item.image || FOOD_IMAGES[item.id] || getDishFallbackSvg(item.name);
+      const fallback = getDishFallbackSvg(item.name);
+      return `<img src="${src}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" class="${extraClass}" />`;
+    }
+
+    function createDefaultState() {
+      const now = Date.now();
+      return {
+        menu: [
+          { id: 'm1', name: 'Masala Dosa', price: 40, lane: 'FOOD_COUNTER', veg: true, isCombo: false, isSpecial: true, inStock: true, image: FOOD_IMAGES.m1, desc: 'Crispy golden dosa with potato masala, sambar & chutneys' },
+          { id: 'm2', name: 'Idli (2 pcs)', price: 25, lane: 'FOOD_COUNTER', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m2, desc: 'Steamed fluffy rice cakes with hot sambar' },
+          { id: 'm3', name: 'Veg Sandwich', price: 35, lane: 'FOOD_COUNTER', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m3, desc: 'Grilled spiced veggie club sandwich with mint chutney' },
+          { id: 'm4', name: 'Fried Rice', price: 60, lane: 'FOOD_COUNTER', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m4, desc: 'Wok-tossed aromatic veg fried rice' },
+          { id: 'm5', name: 'Veg Noodles', price: 55, lane: 'FOOD_COUNTER', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m5, desc: 'Street-style hakka noodles with crunchy veggies' },
+          { id: 'm6', name: 'Samosa', price: 15, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m6, desc: 'Flaky pastry stuffed with spiced peas & potatoes' },
+          { id: 'm7', name: 'Fresh Juice', price: 25, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: true, inStock: true, image: FOOD_IMAGES.m7, desc: 'Chilled seasonal fruit juice' },
+          { id: 'm8', name: 'Masala Tea', price: 15, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m8, desc: 'Cardamom & ginger brewed campus chai' },
+          { id: 'm9', name: 'Filter Coffee', price: 20, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m9, desc: 'Strong South Indian decoction coffee' },
+          { id: 'm10', name: 'Cappuccino', price: 30, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m10, desc: 'Frothy espresso cappuccino' },
+          { id: 'm11', name: 'Vanilla Ice Cream', price: 25, lane: 'EXPRESS', veg: true, isCombo: false, isSpecial: false, inStock: true, image: FOOD_IMAGES.m11, desc: 'Creamy scoop for instant cravings' },
+          {
+            id: 'c1', name: 'Breakfast Combo', price: 35, lane: 'FOOD_COUNTER', veg: true, isCombo: true, isSpecial: false, inStock: true, image: FOOD_IMAGES.c1,
+            desc: '2 Idlis + Filter Coffee (Dual-lane combo)',
+            parts: [{ name: 'Idli (2 pcs)', lane: 'FOOD_COUNTER' }, { name: 'Filter Coffee', lane: 'EXPRESS' }]
+          },
+          {
+            id: 'c2', name: 'Snacks Combo', price: 40, lane: 'EXPRESS', veg: true, isCombo: true, isSpecial: true, inStock: true, image: FOOD_IMAGES.c2,
+            desc: 'Samosa + Fresh Juice',
+            parts: [{ name: 'Samosa', lane: 'EXPRESS' }, { name: 'Fresh Juice', lane: 'EXPRESS' }]
+          },
+          {
+            id: 'c3', name: 'Lunch Combo', price: 75, lane: 'FOOD_COUNTER', veg: true, isCombo: true, isSpecial: false, inStock: true, image: FOOD_IMAGES.c3,
+            desc: 'Fried Rice + Fresh Juice (Dual-lane combo)',
+            parts: [{ name: 'Fried Rice', lane: 'FOOD_COUNTER' }, { name: 'Fresh Juice', lane: 'EXPRESS' }]
+          }
+        ],
+        queues: {
+          1: { id: 1, name: 'Queue 1', baseWaiting: 7, ratePerMin: 2.2 },
+          2: { id: 2, name: 'Queue 2', baseWaiting: 3, ratePerMin: 2.6 },
+          3: { id: 3, name: 'Queue 3', baseWaiting: 9, ratePerMin: 1.8 },
+          4: { id: 4, name: 'Queue 4', baseWaiting: 5, ratePerMin: 2.4 }
+        },
+        expressPickup: { baseWaiting: 4, ratePerMin: 3.5 },
+        orders: [
+          {
+            id: 'ord-101', token: 'T-101', queueNumber: 2, status: 'READY', paymentMethod: 'Mock UPI',
+            createdAt: now - (2 * 60 * 1000), studentName: 'Arjun K.',
+            items: [{ id: 'm9', name: 'Filter Coffee', price: 20, qty: 1, lane: 'EXPRESS' }]
+          },
+          {
+            id: 'ord-102', token: 'T-102', queueNumber: 4, status: 'PREPARING', paymentMethod: 'Campus Wallet',
+            createdAt: now - (6 * 60 * 1000 + 20 * 1000), studentName: 'Priya S.',
+            items: [
+              { id: 'm1', name: 'Masala Dosa', price: 40, qty: 1, lane: 'FOOD_COUNTER' },
+              { id: 'm9', name: 'Filter Coffee', price: 20, qty: 1, lane: 'EXPRESS' }
+            ]
+          },
+          {
+            id: 'ord-103', token: 'T-103', queueNumber: 1, status: 'PENDING', paymentMethod: 'Mock UPI',
+            createdAt: now - (10 * 60 * 1000 + 15 * 1000), studentName: 'Karthik R.',
+            items: [
+              { id: 'c3', name: 'Lunch Combo', price: 75, qty: 1, lane: 'FOOD_COUNTER', parts: [{ name: 'Fried Rice', lane: 'FOOD_COUNTER' }, { name: 'Fresh Juice', lane: 'EXPRESS' }] }
+            ]
+          },
+          {
+            id: 'ord-104', token: 'T-104', queueNumber: 3, status: 'READY', paymentMethod: 'Campus Wallet',
+            createdAt: now - (3 * 60 * 1000), studentName: 'Meera N.',
+            items: [{ id: 'm3', name: 'Veg Sandwich', price: 35, qty: 1, lane: 'FOOD_COUNTER' }]
+          }
+        ],
+        nextTokenNum: 105,
+        salesCounts: {
+          'Masala Dosa': 28, 'Filter Coffee': 34, 'Samosa': 25,
+          'Fresh Juice': 21, 'Veg Sandwich': 17, 'Breakfast Combo': 15, 'Lunch Combo': 12
+        },
+        users: {
+          students: [{ name: 'Aarav Menon', roll: '23CS104', email: 'aarav@univ.edu', password: 'pass' }],
+          staff: [
+            { staffId: 'STAFF-01', name: 'Kavitha (Counter Lead)', passcode: 'qrave123' },
+            { staffId: 'STAFF-02', name: 'Rohan (Express Lane)', passcode: 'express123' }
+          ]
+        },
+        session: null,
+        lastStudentOrderToken: 'T-101'
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.menu) || !Array.isArray(parsed.orders)) {
+          return createDefaultState();
+        }
+        return parsed;
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState(notify = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      if (notify && broadcast) {
+        broadcast.postMessage({ type: 'STATE_UPDATED', ts: Date.now() });
+      }
+      renderAll();
+    }
+
+    if (broadcast) {
+      broadcast.onmessage = () => {
+        state = loadState();
+        renderAll();
+      };
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        state = loadState();
+        renderAll();
+      }
+    });
+
+    function resetDemoData() {
+      state = createDefaultState();
+      cart = [];
+      saveState(true);
+      showToast('Demo data reset to initial state', 'info');
+    }
+
+    let state = loadState();
+    let cart = [];
+    let currentView = 'student';
+    let studentFilter = 'ALL';
+    let staffLaneFilter = 'ALL';
+    let budgetLimit = 50;
+    let salesChart = null;
+    let queueCompareChart = null;
+    let simulationTimer = null;
+    let authMode = 'student-login';
+
+    /* =========================================================================
+       QUEUE GUIDANCE & DUAL-LANE HELPERS
+       ========================================================================= */
+    function getOrderRouting(order) {
+      const lanes = new Set();
+      (order.items || []).forEach(it => {
+        if (it.lane) lanes.add(it.lane);
+        if (Array.isArray(it.parts)) it.parts.forEach(p => p.lane && lanes.add(p.lane));
+      });
+      const hasFC = lanes.has('FOOD_COUNTER');
+      const hasEP = lanes.has('EXPRESS');
+      if (hasFC && hasEP) {
+        const splitText = order.status === 'READY'
+          ? 'Ready at both lanes'
+          : order.status === 'PREPARING'
+            ? 'Coffee ready at Express Pickup • Masala Dosa preparing at Food Counter'
+            : 'Routed to Express Pickup & Food Counter';
+        return { isSplit: true, label: 'Split Lane', summary: splitText };
+      }
+      if (hasEP) return { isSplit: false, label: 'Express Pickup', summary: 'Express Pickup Counter' };
+      return { isSplit: false, label: 'Food Counter', summary: 'Main Canteen — Food Counter' };
+    }
+
+    function computeQueuesSnapshot() {
+      const queues = state.queues || createDefaultState().queues;
+      const list = [1, 2, 3, 4].map(qNum => {
+        const cfg = queues[qNum] || { id: qNum, name: `Queue ${qNum}`, baseWaiting: 4, ratePerMin: 2.2 };
+        const activeOrders = state.orders.filter(o => o.queueNumber === qNum && (o.status === 'PENDING' || o.status === 'PREPARING'));
+        const waiting = Math.max(0, (cfg.baseWaiting || 0) + activeOrders.length);
+        const rate = Math.max(0.5, cfg.ratePerMin || 2.0);
+        const etaMin = Math.max(1, Math.round((waiting / rate) * 10) / 10);
+        return { ...cfg, activeOrders: activeOrders.length, waiting, etaMin };
+      });
+      const best = [...list].sort((a, b) => (a.etaMin - b.etaMin) || (a.waiting - b.waiting) || (b.ratePerMin - a.ratePerMin))[0];
+      return { list, best };
+    }
+
+    function computeExpressSnapshot() {
+      const cfg = state.expressPickup || { baseWaiting: 4, ratePerMin: 3.5 };
+      const activeExpress = state.orders.filter(o =>
+        (o.status === 'PENDING' || o.status === 'PREPARING') &&
+        (o.items || []).some(it => it.lane === 'EXPRESS' || (it.parts || []).some(p => p.lane === 'EXPRESS'))
+      );
+      const waiting = Math.max(0, (cfg.baseWaiting || 0) + activeExpress.length);
+      const etaMin = Math.max(1, Math.round((waiting / Math.max(0.5, cfg.ratePerMin || 3.5)) * 10) / 10);
+      return { waiting, etaMin };
+    }
+
+    function toggleQueueSimulation() {
+      const btn = document.getElementById('simToggleBtn');
+      if (simulationTimer) {
+        clearInterval(simulationTimer);
+        simulationTimer = null;
+        if (btn) btn.textContent = 'Live Simulation: OFF';
+        showToast('Live queue simulation paused', 'info');
+        return;
+      }
+      if (btn) btn.textContent = 'Live Simulation: ON';
+      simulationTimer = setInterval(() => {
+        const qNum = Math.floor(Math.random() * 4) + 1;
+        const delta = Math.random() > 0.45 ? 1 : -1;
+        const q = state.queues[qNum];
+        if (q) {
+          q.baseWaiting = Math.max(1, Math.min(14, (q.baseWaiting || 3) + delta));
+          saveState(false);
+        }
+      }, 3500);
+      showToast('Live queue simulation started', 'success');
+    }
+
+    function rebalanceDemoQueues() {
+      const { best } = computeQueuesSnapshot();
+      saveState(false);
+      showToast(`Recommended: ${best.name} (~${best.etaMin} min wait)`, 'info');
+    }
+
+    /* =========================================================================
+       AUTH
+       ========================================================================= */
+    function ensureAuthState() {
+      if (!state.users) state.users = createDefaultState().users;
+      if (state.session === undefined) state.session = null;
+    }
+
+    function openAuthModal(mode = 'student-login') {
+      setAuthMode(mode);
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const titles = {
+        'student-login': 'Student Login',
+        'student-register': 'Student Registration',
+        'staff-login': 'Counter Staff Login'
+      };
+      document.getElementById('authModalTitle').textContent = titles[mode] || 'Qrave Access';
+      const tabs = {
+        'student-login': document.getElementById('tabStudentLogin'),
+        'student-register': document.getElementById('tabStudentRegister'),
+        'staff-login': document.getElementById('tabStaffLogin')
+      };
+      Object.entries(tabs).forEach(([key, el]) => {
+        el.className = key === mode
+          ? 'py-2 rounded-lg bg-white text-orange-600 shadow-sm transition'
+          : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      });
+      document.getElementById('formStudentLogin').classList.toggle('hidden', mode !== 'student-login');
+      document.getElementById('formStudentRegister').classList.toggle('hidden', mode !== 'student-register');
+      document.getElementById('formStaffLogin').classList.toggle('hidden', mode !== 'staff-login');
+    }
+
+    function handleStudentRegister(e) {
+      e.preventDefault();
+      ensureAuthState();
+      const name = document.getElementById('stuRegName').value.trim();
+      const roll = document.getElementById('stuRegRoll').value.trim().toUpperCase();
+      const email = document.getElementById('stuRegEmail').value.trim().toLowerCase();
+      const password = document.getElementById('stuRegPass').value;
+
+      if (state.users.students.some(s => s.email.toLowerCase() === email || s.roll.toUpperCase() === roll)) {
+        showToast('A student account with that Roll No. or Email already exists', 'error');
+        return;
+      }
+      const student = { name, roll, email, password };
+      state.users.students.push(student);
+      state.session = { role: 'STUDENT', name: student.name, roll: student.roll, email: student.email };
+      saveState(true);
+      closeAuthModal();
+      switchView('student');
+      showToast(`Welcome, ${student.name}!`, 'success');
+    }
+
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      ensureAuthState();
+      const id = document.getElementById('stuLoginId').value.trim().toLowerCase();
+      const password = document.getElementById('stuLoginPass').value;
+      const match = state.users.students.find(s => (s.email.toLowerCase() === id || s.roll.toLowerCase() === id) && s.password === password);
+      if (!match) {
+        showToast('Invalid student credentials (try 23CS104 / pass)', 'error');
+        return;
+      }
+      state.session = { role: 'STUDENT', name: match.name, roll: match.roll, email: match.email };
+      saveState(true);
+      closeAuthModal();
+      switchView('student');
+      showToast(`Logged in as ${match.name}`, 'success');
+    }
+
+    function handleStaffLogin(e) {
+      e.preventDefault();
+      ensureAuthState();
+      const staffId = document.getElementById('staffIdInput').value.trim().toUpperCase();
+      const passcode = document.getElementById('staffPassInput').value;
+      const lane = document.getElementById('staffLaneSelect').value;
+      const member = state.users.staff.find(s => s.staffId.toUpperCase() === staffId && s.passcode === passcode);
+      if (!member) {
+        showToast('Invalid staff ID or passcode (try STAFF-01 / qrave123)', 'error');
+        return;
+      }
+      state.session = { role: 'STAFF', staffId: member.staffId, name: member.name, lane };
+      staffLaneFilter = lane;
+      saveState(true);
+      closeAuthModal();
+      switchView('staff');
+      showToast(`Signed in: ${member.name}`, 'success');
+    }
+
+    function logoutSession() {
+      state.session = null;
+      saveState(true);
+      switchView('student');
+      showToast('Signed out', 'info');
+    }
+
+    function renderAuthHeader() {
+      ensureAuthState();
+      const host = document.getElementById('authHeaderControls');
+      if (!host) return;
+      if (!state.session) {
+        host.innerHTML = `
+          <button onclick="openAuthModal('student-login')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">Student Login</button>
+          <button onclick="openAuthModal('student-register')" class="hidden sm:inline-flex px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Register</button>
+          <button onclick="openAuthModal('staff-login')" class="px-2.5 py-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition">Staff Login</button>
+        `;
+        return;
+      }
+      const label = state.session.role === 'STAFF' ? state.session.staffId : `${state.session.name.split(' ')[0]} (${state.session.roll})`;
+      host.innerHTML = `
+        <span class="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold">${state.session.role}: ${label}</span>
+        <button onclick="logoutSession()" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">Logout</button>
+      `;
+    }
+
+    /* =========================================================================
+       NAVIGATION
+       ========================================================================= */
+    function switchView(view) {
+      if (view === 'staff' && (!state.session || state.session.role !== 'STAFF')) {
+        openAuthModal('staff-login');
+        showToast('Please sign in with Counter Staff credentials', 'info');
+        return;
+      }
+      currentView = view;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = active
+          ? 'nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-orange-600 shadow-sm transition'
+          : 'nav-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-slate-900 transition';
+      });
+      const studentAuthenticated = state.session && state.session.role === 'STUDENT';
+      const showStudentGate = view === 'student' && !studentAuthenticated;
+      document.getElementById('studentAuthGate')?.classList.toggle('hidden', !showStudentGate);
+      document.getElementById('view-student').classList.toggle('hidden', view !== 'student' || showStudentGate);
+      document.getElementById('view-staff').classList.toggle('hidden', view !== 'staff');
+      document.getElementById('view-tv').classList.toggle('hidden', view !== 'tv');
+      renderAll();
+    }
+
+    function setGateTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('gateFormLogin').classList.toggle('hidden', !isLogin);
+      document.getElementById('gateFormRegister').classList.toggle('hidden', isLogin);
+      document.getElementById('gateTabLogin').className = isLogin
+        ? 'py-2.5 rounded-xl bg-white text-[#FF5A1F] shadow-sm transition'
+        : 'py-2.5 rounded-xl text-stone-700 hover:text-stone-900 transition';
+      document.getElementById('gateTabRegister').className = !isLogin
+        ? 'py-2.5 rounded-xl bg-white text-[#FF5A1F] shadow-sm transition'
+        : 'py-2.5 rounded-xl text-stone-700 hover:text-stone-900 transition';
+    }
+
+    function handleGateStudentLogin(e) {
+      e.preventDefault();
+      document.getElementById('stuLoginId').value = document.getElementById('gateLoginId').value;
+      document.getElementById('stuLoginPass').value = document.getElementById('gateLoginPass').value;
+      handleStudentLogin(e);
+    }
+
+    function handleGateStudentRegister(e) {
+      e.preventDefault();
+      document.getElementById('stuRegName').value = document.getElementById('gateRegName').value;
+      document.getElementById('stuRegRoll').value = document.getElementById('gateRegRoll').value;
+      document.getElementById('stuRegEmail').value = document.getElementById('gateRegEmail').value;
+      document.getElementById('stuRegPass').value = document.getElementById('gateRegPass').value;
+      handleStudentRegister(e);
+    }
+
+    /* =========================================================================
+       BITEBOT AI (Edge Function call + live grounded fallback)
+       ========================================================================= */
+    const SUPABASE_BITEBOT_URL = window.__QRAVE_BITEBOT_URL__ || '';
+    const bitebotHistory = [
+      {
+        role: 'assistant',
+        text: 'Hey! I am BiteBot AI. Tap a quick chip or tell me your budget for live Qrave picks.',
+        picks: []
+      }
+    ];
+
+    function toggleBiteBotDrawer(open) {
+      const drawer = document.getElementById('bitebotDrawer');
+      if (!drawer) return;
+      if (open) {
+        renderBiteBotMessages();
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function buildLocalGroundedBiteBotReply(query) {
+      const q = query.toLowerCase();
+      const { list, best } = computeQueuesSnapshot();
+      const express = computeExpressSnapshot();
+      const budgetMatch = q.match(/₹?\s*(\d+)/);
+      const budget = budgetMatch ? Number(budgetMatch[1]) : (q.includes('under') ? 100 : 120);
+
+      const available = state.menu.filter(m => m.inStock);
+      let picks = available.filter(m => m.price <= budget);
+
+      if (q.includes('express') || q.includes('quickest') || q.includes('tea') || q.includes('coffee') || q.includes('puff') || q.includes('roll') || q.includes('cake')) {
+        const expItems = available.filter(m => m.lane === 'EXPRESS');
+        if (expItems.length) picks = expItems;
+      } else if (q.includes('non-veg') || q.includes('protein')) {
+        const nonVeg = available.filter(m => !m.veg);
+        picks = nonVeg.length ? nonVeg : available.filter(m => m.isCombo || m.price >= 40);
+      } else if (q.includes('snack') && q.includes('drink')) {
+        picks = available.filter(m => m.isCombo || m.id === 'm6' || m.id === 'm7' || m.id === 'm9');
+      } else if (q.includes('combo') || q.includes('veg')) {
+        picks = available.filter(m => m.veg && m.price <= budget);
+      }
+
+      picks = picks.slice(0, 3).map(m => ({
+        id: m.id,
+        name: m.name,
+        price: m.price,
+        veg: Boolean(m.veg),
+        rating: m.isSpecial ? '4.8★ Budget Pick' : '4.5★ Campus Fave',
+        expressTag: m.lane === 'EXPRESS' ? 'Express Pickup' : 'Food Counter'
+      }));
+
+      const reply = picks.length
+        ? `Best Queue ${best.id} (~${best.etaMin}m) & Express (~${express.etaMin}m). Top picks within ₹${budget}:`
+        : `No in-stock items matched under ₹${budget}. Try raising your budget!`;
+
+      return { reply, picks };
+    }
+
+    async function sendBiteBotPrompt(promptText) {
+      const text = String(promptText || '').trim();
+      if (!text) return;
+      bitebotHistory.push({ role: 'user', text, picks: [] });
+      bitebotHistory.push({ role: 'assistant', loading: true, text: 'Checking live Qrave menu & queues...', picks: [] });
+      renderBiteBotMessages();
+
+      let responseData = null;
+      try {
+        if (SUPABASE_BITEBOT_URL) {
+          const res = await fetch(SUPABASE_BITEBOT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: text })
+          });
+          if (!res.ok) throw new Error(`Edge HTTP ${res.status}`);
+          responseData = await res.json();
+        } else {
+          responseData = buildLocalGroundedBiteBotReply(text);
+        }
+      } catch (err) {
+        const fallback = buildLocalGroundedBiteBotReply(text);
+        responseData = {
+          reply: `${fallback.reply} (Offline fallback — ${err.message})`,
+          picks: fallback.picks
+        };
+      }
+
+      bitebotHistory.pop();
+      bitebotHistory.push({
+        role: 'assistant',
+        text: responseData.reply || 'Here are live Qrave picks:',
+        picks: Array.isArray(responseData.picks) ? responseData.picks : []
+      });
+      renderBiteBotMessages();
+    }
+
+    function handleBiteBotSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('bitebotInput');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      sendBiteBotPrompt(val);
+    }
+
+    function renderBiteBotMessages() {
+      const wrap = document.getElementById('bitebotMessages');
+      if (!wrap) return;
+      wrap.innerHTML = bitebotHistory.map(m => {
+        if (m.role === 'user') {
+          return `<div class="ml-auto max-w-[85%] rounded-2xl bg-[#1C1917] text-white px-3.5 py-2.5 text-xs font-bold">${m.text}</div>`;
+        }
+        const cards = (m.picks || []).map(p => `
+          <div class="mt-2 rounded-xl bg-white border border-stone-200 p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-extrabold text-[#1C1917] truncate">${p.name}</span>
+                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${p.veg ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${p.veg ? 'VEG' : 'NON-VEG'}</span>
+              </div>
+              <p class="text-[11px] text-stone-600 mt-0.5 font-semibold">₹${p.price} • ${p.rating || '4.5★'} • <span class="text-[#FF5A1F]">${p.expressTag || 'Express Pickup'}</span></p>
+            </div>
+            <button onclick="addToCart('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-lime-500 text-[#1C1917] text-[11px] font-extrabold shrink-0">Add to Cart</button>
+          </div>
+        `).join('');
+        return `
+          <div class="max-w-[92%] rounded-2xl bg-white border border-stone-200 px-3.5 py-2.5 text-xs text-[#1C1917] shadow-sm">
+            <p class="${m.loading ? 'animate-pulse text-stone-500' : 'font-semibold'}">${m.text}</p>
+            ${cards}
+          </div>
+        `;
+      }).join('');
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function renderAll() {
+      renderAuthHeader();
+      const studentAuthenticated = state.session && state.session.role === 'STUDENT';
+      const showStudentGate = currentView === 'student' && !studentAuthenticated;
+      document.getElementById('studentAuthGate')?.classList.toggle('hidden', !showStudentGate);
+      document.getElementById('view-student').classList.toggle('hidden', currentView !== 'student' || showStudentGate);
+      renderStudentPortal();
+      renderStaffDashboard();
+      renderTvDisplay();
+      updateCartBadge();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-500/40',
+        error: 'bg-rose-900 text-rose-50 border-rose-500/40',
+        info: 'bg-slate-900 text-white border-orange-400/40'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-bold shadow-xl ${palette[type] || palette.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function formatElapsed(createdAt) {
+      const sec = Math.max(0, Math.floor((Date.now() - createdAt) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getUrgencyStyle(createdAt) {
+      const mins = (Date.now() - createdAt) / 60000;
+      if (mins >= 9) return { tier: 'urgent', badge: 'bg-red-600 text-white animate-pulse', card: 'border-red-500 timer-urgent-pulse bg-red-50/40' };
+      if (mins >= 5) return { tier: 'amber', badge: 'bg-amber-500 text-white', card: 'border-amber-400 bg-amber-50/30' };
+      return { tier: 'ok', badge: 'bg-emerald-600 text-white', card: 'border-emerald-300 bg-white' };
+    }
+
+    function syncBudget(val) {
+      const num = Math.max(10, Math.min(500, Number(val) || 50));
+      budgetLimit = num;
+      const slider = document.getElementById('budgetSlider');
+      const input = document.getElementById('budgetInput');
+      const badge = document.getElementById('budgetValueBadge');
+      if (slider) slider.value = String(Math.min(120, num));
+      if (input && Number(input.value) !== num) input.value = String(num);
+      if (badge) badge.textContent = `₹${num}`;
+      renderBudgetRecommendations();
+    }
+
+    function setStudentFilter(filter) {
+      studentFilter = filter;
+      renderStudentPortal();
+    }
+
+    function setStaffLaneFilter(lane) {
+      staffLaneFilter = lane;
+      renderStaffDashboard();
+    }
+
+    function addToCart(itemId) {
+      const item = state.menu.find(m => m.id === itemId);
+      if (!item || !item.inStock) {
+        showToast('This item is currently sold out', 'error');
+        return;
+      }
+      const existing = cart.find(c => c.id === item.id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1, lane: item.lane, parts: item.parts || null });
+      updateCartBadge();
+      renderCartDrawer();
+      showToast(`Added ${item.name} to cart`, 'success');
+    }
+
+    function updateCartQty(itemId, delta) {
+      const idx = cart.findIndex(c => c.id === itemId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    function updateCartBadge() {
+      const badge = document.getElementById('cartBadge');
+      if (!badge) return;
+      badge.textContent = String(cart.reduce((sum, c) => sum + c.qty, 0));
+    }
+
+    function toggleCartDrawer(open) {
+      const drawer = document.getElementById('cartDrawer');
+      if (!drawer) return;
+      if (open) {
+        renderCartDrawer();
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function renderCartDrawer() {
+      const container = document.getElementById('cartItemsContainer');
+      const totalEl = document.getElementById('cartTotalAmount');
+      const routingEl = document.getElementById('cartRoutingPreview');
+      if (!container || !totalEl || !routingEl) return;
+
+      if (!cart.length) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Your cart is empty. Add items or combos to start.</div>`;
+        totalEl.textContent = '₹0';
+        routingEl.textContent = 'Dual-lane routing preview will appear here.';
+        return;
+      }
+
+      const lanes = new Set();
+      let total = 0;
+      container.innerHTML = cart.map(item => {
+        total += item.price * item.qty;
+        lanes.add(item.lane);
+        (item.parts || []).forEach(p => lanes.add(p.lane));
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 bg-white">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${item.name}</p>
+              <p class="text-xs text-slate-500">₹${item.price} • ${LANES[item.lane]?.label || 'Food Counter'}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="updateCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 font-bold">-</button>
+              <span class="text-sm font-extrabold w-5 text-center">${item.qty}</span>
+              <button onclick="updateCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 font-bold">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      totalEl.textContent = `₹${total}`;
+      const { best } = computeQueuesSnapshot();
+      const laneSummary = (lanes.has('FOOD_COUNTER') && lanes.has('EXPRESS'))
+        ? 'Split routing: Food Counter + Express Pickup'
+        : lanes.has('EXPRESS') ? 'Express Pickup Counter' : 'Main Canteen — Food Counter';
+      routingEl.textContent = `${laneSummary} • Assigned: ${best.name} (~${best.etaMin} min)`;
+    }
+
+    function checkoutOrder(paymentMethod) {
+      if (!cart.length) {
+        showToast('Your cart is empty', 'error');
+        return;
+      }
+      const { best } = computeQueuesSnapshot();
+      const token = `T-${state.nextTokenNum++}`;
+      const studentName = state.session?.role === 'STUDENT' ? state.session.name : 'Campus Student';
+      const itemsCopy = cart.map(c => ({ ...c }));
+
+      itemsCopy.forEach(it => {
+        state.salesCounts[it.name] = (state.salesCounts[it.name] || 0) + it.qty;
+      });
+
+      const order = {
+        id: `ord-${Date.now()}`,
+        token,
+        queueNumber: best.id,
+        status: 'PENDING',
+        paymentMethod,
+        createdAt: Date.now(),
+        studentName,
+        items: itemsCopy
+      };
+
+      state.orders.unshift(order);
+      state.lastStudentOrderToken = token;
+      cart = [];
+      saveState(true);
+      toggleCartDrawer(false);
+      showToast(`Order ${token} placed on ${best.name}!`, 'success');
+    }
+
+    function advanceOrderStatus(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const flow = { PENDING: 'PREPARING', PREPARING: 'READY', READY: 'COLLECTED' };
+      const next = flow[order.status];
+      if (!next) return;
+      order.status = next;
+      saveState(true);
+      showToast(`${order.token} moved to ${next}`, 'success');
+    }
+
+    function renderBudgetRecommendations() {
+      const grid = document.getElementById('budgetRecommendationsGrid');
+      if (!grid) return;
+      const matches = state.menu.filter(m => m.inStock && m.price <= budgetLimit).slice(0, 4);
+      if (!matches.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-3">No in-stock items under ₹${budgetLimit}.</div>`;
+        return;
+      }
+      grid.innerHTML = matches.map(item => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-extrabold text-slate-900 truncate">${item.name}</p>
+            <p class="text-xs text-slate-500">₹${item.price} • ${LANES[item.lane]?.short || 'FC'}</p>
+          </div>
+          <button onclick="addToCart('${item.id}')" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shrink-0">Add</button>
+        </div>
+      `).join('');
+    }
+
+    function renderStudentPortal() {
+      const specialsWrap = document.getElementById('todaysSpecialCards');
+      if (specialsWrap) {
+        const specials = state.menu.filter(m => m.isSpecial).slice(0, 2);
+        specialsWrap.innerHTML = specials.map(item => `
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur flex flex-col justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-orange-300">Special • ₹${item.price}</span>
+              <p class="text-sm font-extrabold text-white mt-0.5">${item.name}</p>
+            </div>
+            <button onclick="addToCart('${item.id}')" ${!item.inStock ? 'disabled' : ''} class="w-full py-1.5 rounded-xl ${item.inStock ? 'bg-orange-500 hover:bg-orange-600 text-white' : 'bg-slate-700 text-slate-400'} text-xs font-bold transition">${item.inStock ? 'Tap to Add' : 'Sold Out'}</button>
+          </div>
+        `).join('');
+      }
+
+      const activeSection = document.getElementById('activeOrderSection');
+      if (activeSection) {
+        const active = state.orders.find(o => o.token === state.lastStudentOrderToken) || state.orders[0];
+        if (active) {
+          const routing = getOrderRouting(active);
+          const steps = ['Token Generated', 'Waiting', 'Processing', 'Ready for Pickup', 'Collected'];
+          const stepIndex = active.status === 'PENDING' ? 1 : active.status === 'PREPARING' ? 2 : active.status === 'READY' ? 3 : 4;
+          const peopleAhead = Math.max(0, state.orders.filter(o => o.queueNumber === active.queueNumber && o.createdAt < active.createdAt && (o.status === 'PENDING' || o.status === 'PREPARING')).length);
+          const qSnap = computeQueuesSnapshot().list.find(q => q.id === active.queueNumber);
+          const orderTotal = (active.items || []).reduce((s, i) => s + i.price * i.qty, 0);
+          const inlineQrId = `tracker-qr-${active.id}`;
+          activeSection.innerHTML = `
+            <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-2xl font-black text-slate-900">${active.token}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">Queue ${active.queueNumber}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">${active.paymentMethod || 'Paid'} • ₹${orderTotal}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">${routing.summary}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">People ahead: <strong>${peopleAhead}</strong> • Est. wait: <strong>~${qSnap?.etaMin ?? 3} min</strong></p>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <button onclick="openQrModal('${active.token}')" title="Tap to enlarge QR code" class="group flex items-center gap-2.5 p-2 rounded-2xl border-2 border-slate-900 bg-white hover:border-orange-500 transition">
+                    <div id="${inlineQrId}" class="w-20 h-20 flex items-center justify-center rounded-lg overflow-hidden bg-white"></div>
+                    <div class="text-left pr-1">
+                      <p class="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">PICKUP QR</p>
+                      <p class="text-xs font-black text-slate-900">${active.token}</p>
+                      <p class="text-[10px] text-slate-500 group-hover:text-orange-600">Tap to zoom</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5 text-center">
+                ${steps.map((label, idx) => `
+                  <div class="rounded-xl py-2 px-1 text-[10px] sm:text-xs font-bold ${idx <= stepIndex ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}">${label}</div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          const payload = JSON.stringify({
+            orderId: active.id,
+            token: active.token,
+            queue: active.queueNumber,
+            lane: routing.label,
+            student: active.studentName,
+            items: (active.items || []).map(i => `${i.qty}x ${i.name}`),
+            total: orderTotal,
+            status: active.status
+          });
+          renderQrIntoContainer(inlineQrId, payload, 80);
+        }
+      }
+
+      const { list, best } = computeQueuesSnapshot();
+      const express = computeExpressSnapshot();
+      const bestBanner = document.getElementById('bestQueueBanner');
+      if (bestBanner && best) {
+        bestBanner.innerHTML = `
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold uppercase">Best Queue to Join</span>
+            <h3 class="text-xl font-black text-slate-900 mt-1">${best.name} — ~${best.etaMin} min wait</h3>
+            <p class="text-xs text-slate-600">${best.waiting} people waiting • Throughput ${best.ratePerMin}/min</p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs font-bold text-emerald-800 bg-emerald-200/80 px-3 py-1.5 rounded-xl">Fastest Lane</span>
+          </div>
+        `;
+      }
+      const expCard = document.getElementById('expressPickupSummaryCard');
+      if (expCard) {
+        expCard.innerHTML = `
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-extrabold text-emerald-400">Express Pickup</p>
+            <p class="text-2xl font-black mt-0.5">${express.waiting} waiting</p>
+            <p class="text-xs text-slate-300">Est. wait: ~${express.etaMin} min</p>
+          </div>
+          <span class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-black">EP</span>
+        `;
+      }
+      const qGrid = document.getElementById('queueCardsGrid');
+      if (qGrid) {
+        qGrid.innerHTML = list.map(q => {
+          const isBest = best && q.id === best.id;
+          return `
+            <div class="rounded-2xl border ${isBest ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200 bg-white'} p-4 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900">${q.name}</span>
+                ${isBest ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">BEST</span>' : ''}
+              </div>
+              <p class="text-2xl font-black text-slate-900">${q.waiting} <span class="text-xs font-semibold text-slate-500">waiting</span></p>
+              <p class="text-xs text-slate-500">Est. wait: <strong>~${q.etaMin} min</strong></p>
+            </div>
+          `;
+        }).join('');
+      }
+      renderQueueCompareChart(list);
+
+      const combosGrid = document.getElementById('combosGrid');
+      if (combosGrid) {
+        const combos = state.menu.filter(m => m.isCombo);
+        combosGrid.innerHTML = combos.map(c => `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col gap-3 shadow-sm">
+            ${renderDishImage(c)}
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-slate-900">${c.name}</h3>
+                <p class="text-xs text-slate-500">${c.desc}</p>
+              </div>
+              <span class="text-base font-black text-orange-600">₹${c.price}</span>
+            </div>
+            <button onclick="addToCart('${c.id}')" ${!c.inStock ? 'disabled' : ''} class="mt-auto w-full py-2 rounded-xl ${c.inStock ? 'bg-slate-900 hover:bg-orange-500 text-white' : 'bg-slate-200 text-slate-400'} text-xs font-bold transition">${c.inStock ? 'Add Combo' : 'Sold Out'}</button>
+          </div>
+        `).join('');
+      }
+
+      renderBudgetRecommendations();
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === studentFilter;
+        btn.className = active
+          ? 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-orange-500 text-white shadow-sm transition'
+          : 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
+      });
+
+      const query = (document.getElementById('menuSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = state.menu.filter(item => {
+        if (studentFilter === 'VEG' && !item.veg) return false;
+        if (studentFilter === 'FOOD_COUNTER' && item.lane !== 'FOOD_COUNTER') return false;
+        if (studentFilter === 'EXPRESS' && item.lane !== 'EXPRESS') return false;
+        if (studentFilter === 'COMBO' && !item.isCombo) return false;
+        if (query && !item.name.toLowerCase().includes(query) && !item.desc.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      const menuGrid = document.getElementById('menuGrid');
+      if (menuGrid) {
+        menuGrid.innerHTML = filtered.map(item => `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col gap-3 shadow-sm">
+            ${renderDishImage(item)}
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="font-extrabold text-slate-900">${item.name}</h3>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${item.veg ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${item.veg ? 'VEG' : 'NON-VEG'}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${item.desc}</p>
+              </div>
+              <span class="text-base font-black text-orange-600">₹${item.price}</span>
+            </div>
+            <div class="mt-auto flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${LANES[item.lane]?.badgeClass || ''}">${LANES[item.lane]?.label || ''}</span>
+              <button onclick="addToCart('${item.id}')" ${!item.inStock ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl ${item.inStock ? 'bg-orange-500 hover:bg-orange-600 text-white' : 'bg-slate-200 text-slate-400'} text-xs font-bold transition">${item.inStock ? 'Add' : 'Sold Out'}</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const historyEl = document.getElementById('orderHistoryList');
+      if (historyEl) {
+        historyEl.innerHTML = state.orders.slice(0, 6).map(o => {
+          const total = (o.items || []).reduce((s, i) => s + i.price * i.qty, 0);
+          return `
+            <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-sm font-extrabold text-slate-900">${o.token} • <span class="text-orange-600">${o.status}</span></p>
+                <p class="text-xs text-slate-500">${(o.items || []).map(i => `${i.qty}× ${i.name}`).join(', ')} • ₹${total}</p>
+              </div>
+              <button onclick="reorderOrder('${o.id}')" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold">Reorder</button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function reorderOrder(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      (order.items || []).forEach(it => addToCart(it.id));
+      toggleCartDrawer(true);
+    }
+
+    function renderQueueCompareChart(list) {
+      const canvas = document.getElementById('queueCompareChartCanvas');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const labels = list.map(q => q.name);
+      const counts = list.map(q => q.waiting);
+      if (queueCompareChart) {
+        queueCompareChart.data.labels = labels;
+        queueCompareChart.data.datasets[0].data = counts;
+        queueCompareChart.update();
+        return;
+      }
+      queueCompareChart = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ label: 'Waiting', data: counts, backgroundColor: ['#f97316', '#10b981', '#64748b', '#f59e0b'], borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderStaffDashboard() {
+      document.querySelectorAll('.staff-lane-btn').forEach(btn => {
+        const active = btn.dataset.staffLane === staffLaneFilter;
+        btn.className = active
+          ? 'staff-lane-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-orange-600 shadow-sm transition'
+          : 'staff-lane-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const matchesLane = (order) => {
+        if (staffLaneFilter === 'ALL') return true;
+        return (order.items || []).some(it => it.lane === staffLaneFilter || (it.parts || []).some(p => p.lane === staffLaneFilter));
+      };
+
+      const renderCol = (status, elId, countId) => {
+        const el = document.getElementById(elId);
+        const cnt = document.getElementById(countId);
+        if (!el || !cnt) return;
+        const orders = state.orders.filter(o => o.status === status && matchesLane(o));
+        cnt.textContent = String(orders.length);
+        el.innerHTML = orders.map(o => {
+          const urg = getUrgencyStyle(o.createdAt);
+          const routing = getOrderRouting(o);
+          const nextLabel = status === 'PENDING' ? 'Start Preparing' : status === 'PREPARING' ? 'Mark Ready' : 'Verify & Collect';
+          return `
+            <div class="rounded-2xl border-2 ${urg.card} p-3.5 space-y-2.5 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-base font-black text-slate-900">${o.token} <span class="text-xs font-bold text-slate-500">• Q${o.queueNumber}</span></span>
+                <span data-timer-for="${o.id}" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold ${urg.badge}">${formatElapsed(o.createdAt)}</span>
+              </div>
+              <p class="text-[11px] font-bold text-slate-600">${routing.summary}</p>
+              <ul class="text-xs text-slate-800 space-y-0.5">${(o.items || []).map(i => `<li>• ${i.qty}× ${i.name}</li>`).join('')}</ul>
+              <button onclick="${status === 'READY' ? `openVerifyQrModal('${o.token}')` : `advanceOrderStatus('${o.id}')`}" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-orange-500 text-white text-xs font-bold transition">${nextLabel}</button>
+            </div>
+          `;
+        }).join('');
+      };
+
+      renderCol('PENDING', 'colPending', 'countPending');
+      renderCol('PREPARING', 'colPreparing', 'countPreparing');
+      renderCol('READY', 'colReady', 'countReady');
+
+      const salesEntries = Object.entries(state.salesCounts || {}).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const rev = state.orders.reduce((sum, o) => sum + (o.items || []).reduce((s, i) => s + i.price * i.qty, 0), 0);
+      const revBadge = document.getElementById('totalRevenueBadge');
+      if (revBadge) revBadge.textContent = `Revenue: ₹${rev}`;
+
+      const salesCanvas = document.getElementById('salesChartCanvas');
+      if (salesCanvas && typeof Chart !== 'undefined') {
+        const labels = salesEntries.map(e => e[0]);
+        const values = salesEntries.map(e => e[1]);
+        if (salesChart) {
+          salesChart.data.labels = labels;
+          salesChart.data.datasets[0].data = values;
+          salesChart.update();
+        } else {
+          salesChart = new Chart(salesCanvas, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Units Sold', data: values, backgroundColor: '#f97316', borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          });
+        }
+      }
+
+      const tbody = document.getElementById('stockTableBody');
+      if (tbody) {
+        tbody.innerHTML = state.menu.map(item => `
+          <tr>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${item.name}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-600">${LANES[item.lane]?.label || item.lane}</td>
+            <td class="py-2.5 px-3">
+              <input type="number" min="5" step="5" value="${item.price}" onchange="updateMenuPrice('${item.id}', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold" />
+            </td>
+            <td class="py-2.5 px-3">
+              <button onclick="toggleMenuSpecial('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${item.isSpecial ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-500'}">${item.isSpecial ? 'Special' : 'Standard'}</button>
+            </td>
+            <td class="py-2.5 px-3">
+              <button onclick="toggleMenuStock('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${item.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${item.inStock ? 'In Stock' : 'Sold Out'}</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function updateMenuPrice(itemId, value) {
+      const item = state.menu.find(m => m.id === itemId);
+      const price = Math.max(5, Number(value) || 0);
+      if (!item || !price) return;
+      item.price = price;
+      saveState(true);
+      showToast(`Updated ${item.name} to ₹${price}`, 'info');
+    }
+
+    function toggleMenuSpecial(itemId) {
+      const item = state.menu.find(m => m.id === itemId);
+      if (!item) return;
+      item.isSpecial = !item.isSpecial;
+      saveState(true);
+    }
+
+    function toggleMenuStock(itemId) {
+      const item = state.menu.find(m => m.id === itemId);
+      if (!item) return;
+      item.inStock = !item.inStock;
+      saveState(true);
+    }
+
+    function renderTvDisplay() {
+      const prepList = document.getElementById('tvPreparingList');
+      const readyList = document.getElementById('tvReadyList');
+      const prepCount = document.getElementById('tvPrepCount');
+      const readyCount = document.getElementById('tvReadyCount');
+      if (!prepList || !readyList) return;
+
+      const preparing = state.orders.filter(o => o.status === 'PENDING' || o.status === 'PREPARING');
+      const ready = state.orders.filter(o => o.status === 'READY');
+
+      if (prepCount) prepCount.textContent = String(preparing.length);
+      if (readyCount) readyCount.textContent = String(ready.length);
+
+      prepList.innerHTML = preparing.map(o => {
+        const routing = getOrderRouting(o);
+        return `
+          <div class="rounded-2xl bg-slate-800/90 border border-amber-500/40 p-4 text-center">
+            <p class="text-3xl font-black text-amber-300">${o.token}</p>
+            <p class="text-xs font-bold text-slate-300 mt-1">${routing.label} • Q${o.queueNumber}</p>
+          </div>
+        `;
+      }).join('') || `<p class="col-span-full text-slate-500 text-sm">No orders preparing</p>`;
+
+      readyList.innerHTML = ready.map(o => {
+        const routing = getOrderRouting(o);
+        return `
+          <div class="rounded-2xl bg-emerald-500/15 border-2 border-emerald-400 p-4 text-center">
+            <p class="text-3xl font-black text-emerald-300 tv-ready-glow">${o.token}</p>
+            <p class="text-xs font-bold text-emerald-200 mt-1">${routing.label} • Q${o.queueNumber}</p>
+          </div>
+        `;
+      }).join('') || `<p class="col-span-full text-slate-500 text-sm">No orders ready yet</p>`;
+    }
+
+    function buildFallbackQrSvg(text, size = 190) {
+      const n = 25;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+      const finderBit = (r, c) => {
+        const lr = r < 7 ? r : r - (n - 7);
+        const lc = c < 7 ? c : c - (n - 7);
+        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return 1;
+        if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return 1;
+        return 0;
+      };
+      let rects = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          let dark = 0;
+          if (isFinder(r, c)) {
+            dark = finderBit(r, c);
+          } else if (r === 6 || c === 6) {
+            dark = (r + c) % 2 === 0 ? 1 : 0;
+          } else {
+            const mix = (hash ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663) ^ (r * c * 17)) >>> 0;
+            dark = (mix % 5) < 2 ? 1 : 0;
+          }
+          if (dark) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#ffffff"/>${rects}</svg>`;
+    }
+
+    function renderQrIntoContainer(containerId, payload, size = 190) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      wrap.innerHTML = buildFallbackQrSvg(payload, size);
+      if (typeof QRCode !== 'undefined' && typeof QRCode.toCanvas === 'function') {
+        const canvas = document.createElement('canvas');
+        QRCode.toCanvas(canvas, payload, { width: size, margin: 1, color: { dark: '#0f172a', light: '#ffffff' } }, (err) => {
+          if (!err && canvas.width > 0) {
+            canvas.className = 'w-full h-full object-contain';
+            wrap.innerHTML = '';
+            wrap.appendChild(canvas);
+          }
+        });
+      }
+    }
+
+    function openQrModal(token) {
+      const order = state.orders.find(o => o.token === token);
+      if (!order) return;
+      const modal = document.getElementById('qrModal');
+      const routing = getOrderRouting(order);
+      const orderTotal = (order.items || []).reduce((s, i) => s + i.price * i.qty, 0);
+      const itemsText = (order.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
+      const rollPart = state.session?.role === 'STUDENT' && state.session?.roll ? ` (${state.session.roll})` : '';
+      document.getElementById('qrModalToken').textContent = order.token;
+      document.getElementById('qrModalMeta').innerHTML = `
+        <span class="block text-slate-500 mb-2">${routing.summary} • Queue ${order.queueNumber}</span>
+        <span class="block text-left rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-slate-700">
+          <span><strong class="text-slate-900">Student:</strong> ${order.studentName || 'Campus Student'}${rollPart}</span><br/>
+          <span><strong class="text-slate-900">Items:</strong> ${itemsText}</span><br/>
+          <span><strong class="text-slate-900">Total:</strong> ₹${orderTotal} • <strong class="text-slate-900">Status:</strong> ${order.status}</span>
+        </span>
+      `;
+      const payload = JSON.stringify({
+        orderId: order.id,
+        token: order.token,
+        queue: order.queueNumber,
+        lane: routing.label,
+        total: orderTotal,
+        status: order.status
+      });
+      renderQrIntoContainer('qrModalCanvasWrap', payload, 200);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openVerifyQrModal(prefillToken = '') {
+      const modal = document.getElementById('verifyQrModal');
+      const input = document.getElementById('verifyTokenInput');
+      const quick = document.getElementById('verifyQuickTokens');
+      if (input) input.value = prefillToken;
+      if (quick) {
+        quick.innerHTML = state.orders.slice(0, 5).map(o => `
+          <button onclick="document.getElementById('verifyTokenInput').value='${o.token}';verifyTokenLookup();" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-xs font-bold">${o.token}</button>
+        `).join('');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (prefillToken) verifyTokenLookup();
+    }
+
+    function closeVerifyQrModal() {
+      const modal = document.getElementById('verifyQrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function verifyTokenLookup() {
+      const raw = (document.getElementById('verifyTokenInput')?.value || '').trim().toUpperCase();
+      const box = document.getElementById('verifyResultBox');
+      if (!box) return;
+      const order = state.orders.find(o => o.token.toUpperCase() === raw);
+      if (!order) {
+        box.innerHTML = `<span class="text-rose-600 font-bold">Token not found.</span>`;
+        return;
+      }
+      if (order.status === 'COLLECTED') {
+        box.innerHTML = `<span class="text-amber-700 font-bold">${order.token} was already collected (duplicate pickup blocked).</span>`;
+        return;
+      }
+      const canCollect = order.status === 'READY';
+      box.innerHTML = `
+        <div class="space-y-2">
+          <p class="font-extrabold text-slate-900">${order.token} • Queue ${order.queueNumber} • Status: <span class="text-orange-600">${order.status}</span></p>
+          <p class="text-xs text-slate-600">${(order.items || []).map(i => `${i.qty}× ${i.name}`).join(', ')}</p>
+          <button onclick="confirmOrderCollection('${order.id}')" ${!canCollect ? 'disabled' : ''} class="mt-1 px-4 py-2 rounded-xl ${canCollect ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400'} text-xs font-extrabold">${canCollect ? 'Confirm Collection' : 'Order Not Ready Yet'}</button>
+        </div>
+      `;
+    }
+
+    function confirmOrderCollection(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order || order.status !== 'READY') return;
+      order.status = 'COLLECTED';
+      saveState(true);
+      verifyTokenLookup();
+      showToast(`${order.token} marked Collected`, 'success');
+    }
+
+    function startLiveTicks() {
+      setInterval(() => {
+        const clock = document.getElementById('tvClock');
+        if (clock) clock.textContent = new Date().toLocaleTimeString();
+        document.querySelectorAll('[data-timer-for]').forEach(el => {
+          const id = el.getAttribute('data-timer-for');
+          const order = state.orders.find(o => o.id === id);
+          if (order) el.textContent = formatElapsed(order.createdAt);
+        });
+      }, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchView('student');
+      startLiveTicks();
+    });
+  </script>
+</body>
+</html>
